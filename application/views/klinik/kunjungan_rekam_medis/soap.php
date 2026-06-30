@@ -31,11 +31,12 @@
                     <div class="card-body bg-white p-4">
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label text-dark fw-bold" style="font-size: 14px;">Tanggal Kunjungan <span class="text-danger">*</span></label>
+                                <label class="form-label text-dark fw-bold" style="font-size: 14px;">Tanggal & Jam Kunjungan<span class="text-danger">*</span></label>
                                 <?php
-                                $tgl_visit = isset($kunjungan->tanggal_kunjungan) && !empty($kunjungan->tanggal_kunjungan) ? date('Y-m-d', strtotime($kunjungan->tanggal_kunjungan)) : '';
+                                // Gunakan format 'Y-m-d\TH:i' agar sesuai dengan standar value input datetime-local
+                                $tgl_visit = isset($kunjungan->tanggal_kunjungan) && !empty($kunjungan->tanggal_kunjungan) ? date('Y-m-d\TH:i', strtotime($kunjungan->tanggal_kunjungan)) : '';
                                 ?>
-                                <input type="date" class="form-control" name="tanggal_kunjungan"
+                                <input type="datetime-local" class="form-control" name="tanggal_kunjungan"
                                     id="tanggal_kunjungan" value="<?= $tgl_visit ?>" required>
                             </div>
                         </div>
@@ -208,7 +209,7 @@
                                     $checked = (in_array($val, $existing_icds_array)) ? 'checked' : '';
                                     if ($checked)
                                         $matched_db_icds[] = $val;
-                                    ?>
+                                ?>
                                     <div class="form-check icd-item border-bottom py-2">
                                         <input class="form-check-input icd-checkbox" type="checkbox" name="icd_10_arr[]"
                                             value="<?= htmlspecialchars($val) ?>" <?= $checked ?> id="icd_<?= $diag->id ?>">
@@ -317,7 +318,7 @@
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
         const searchInput = document.getElementById('search-icd');
         const resultsBox = document.getElementById('icd-results');
         const items = document.querySelectorAll('.icd-item');
@@ -336,11 +337,11 @@
         <?php endif; ?>
 
         // Tampilkan/Sembunyikan hasil live search
-        searchInput.addEventListener('keyup', function () {
+        searchInput.addEventListener('keyup', function() {
             let filter = this.value.toLowerCase();
             if (filter.length > 0) {
                 resultsBox.style.display = "block";
-                items.forEach(function (item) {
+                items.forEach(function(item) {
                     let text = item.textContent || item.innerText;
                     if (text.toLowerCase().indexOf(filter) > -1) {
                         item.style.display = "";
@@ -354,7 +355,7 @@
         });
 
         // Tangkap klik di luar hasil pencarian untuk merapikan tampilan
-        document.addEventListener('click', function (event) {
+        document.addEventListener('click', function(event) {
             const isClickInsideSearch = searchInput.contains(event.target);
             const isClickInsideResults = resultsBox.contains(event.target);
             const textL = searchInput.value.trim().length;
@@ -364,7 +365,7 @@
             }
         });
 
-        searchInput.addEventListener('focus', function () {
+        searchInput.addEventListener('focus', function() {
             if (this.value.trim().length > 0) {
                 resultsBox.style.display = "block";
             } else {
@@ -374,7 +375,7 @@
         });
 
         // Update display saat dicentang
-        checkboxes.forEach(function (cb) {
+        checkboxes.forEach(function(cb) {
             cb.addEventListener('change', updateDisplay);
         });
 
@@ -400,7 +401,7 @@
             let selectedList = [];
 
             // Masukan dari checkbox DB
-            checkboxes.forEach(function (cb) {
+            checkboxes.forEach(function(cb) {
                 if (cb.checkedit || cb.checked) {
                     selectedList.push(`<li>${cb.value} <a href="javascript:void(0)" class="text-danger ms-2" style="text-decoration:none;" onclick="removeCheckbox('${cb.id}')"><i class="fas fa-times-circle"></i></a></li>`);
                 }
@@ -408,7 +409,7 @@
 
             // Masukkan dari input manual
             const manualHiddenInputs = document.querySelectorAll('.manual-icd-hidden');
-            manualHiddenInputs.forEach(function (man) {
+            manualHiddenInputs.forEach(function(man) {
                 let text = man.value;
                 let id = man.id;
                 selectedList.push(`<li>${text} <a href="javascript:void(0)" class="text-danger ms-2" style="text-decoration:none;" onclick="removeManual('${id}')"><i class="fas fa-times-circle"></i></a></li>`);
@@ -418,7 +419,7 @@
                 displayBox.innerHTML = '<span class="text-muted">Belum ada diagnosis terpilih</span>';
             } else {
                 let htmlOut = '<ul class="mb-0 ps-3">';
-                selectedList.forEach(function (val) {
+                selectedList.forEach(function(val) {
                     htmlOut += val;
                 });
                 htmlOut += '</ul>';
@@ -427,7 +428,7 @@
         }
 
         // Open Modal
-        window.openManualModal = function () {
+        window.openManualModal = function() {
             let text = searchInput.value.trim();
             document.getElementById('manual_kode_icd').value = '';
             document.getElementById('manual_nama_icd').value = text; // Auto fill if they typed something
@@ -442,7 +443,7 @@
         }
 
         // Close Modal
-        window.closeManualModal = function () {
+        window.closeManualModal = function() {
             if (typeof bootstrap !== 'undefined') {
                 var modalEl = document.getElementById('modalManualDiagnosis');
                 var modal = bootstrap.Modal.getInstance(modalEl);
@@ -453,7 +454,7 @@
         }
 
         // Add manual script from Modal and save to Database via AJAX
-        window.saveManualDiagnosis = function () {
+        window.saveManualDiagnosis = function() {
             let kode = document.getElementById('manual_kode_icd').value.trim();
             let nama = document.getElementById('manual_nama_icd').value.trim();
 
@@ -472,7 +473,7 @@
                     '<?= $this->security->get_csrf_token_name(); ?>': '<?= $this->security->get_csrf_hash(); ?>'
                 },
                 dataType: "json",
-                success: function (response) {
+                success: function(response) {
                     if (response.status === 'success') {
                         let val = '';
                         if (kode.length > 0) {
@@ -495,7 +496,9 @@
                         searchInput.value = '';
 
                         // Clear filter box
-                        items.forEach(function (item) { item.style.display = ""; });
+                        items.forEach(function(item) {
+                            item.style.display = "";
+                        });
                         resultsBox.style.display = "none";
 
                         updateDisplay();
@@ -504,7 +507,7 @@
                         alert("Gagal menyimpan diagnosis: " + response.message);
                     }
                 },
-                error: function () {
+                error: function() {
                     alert("Terjadi kesalahan jaringan atau server saat menyimpan diagnosis manual.");
                 }
             });

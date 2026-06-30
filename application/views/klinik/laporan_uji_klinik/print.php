@@ -194,7 +194,17 @@
       <td><?= $form->gender ?? '-' ?></td>
       <td>Tgl/Jam Pengambilan</td>
       <td>:</td>
-      <td><?= $pengambilan ? date('d-m-Y / H.i', strtotime($pengambilan->tgl_jam_pengambilan)) . ' WIB' : '-' ?></td>
+      <td>
+        <?php
+        if (!empty($form->tgl_pengambilan)) {
+          $tgl = date('d-m-Y', strtotime($form->tgl_pengambilan));
+          $jam = !empty($form->jam_pengambilan) ? date('H.i', strtotime($form->jam_pengambilan)) : '00.00';
+          echo $tgl . ' / ' . $jam . ' WIB';
+        } else {
+          echo '-';
+        }
+        ?>
+      </td>
     </tr>
     <tr>
       <td>Tanggal Lahir / Usia</td>
@@ -544,6 +554,7 @@
         Pangkalpinang, <?= date('d F Y') ?><br>
         Penanggung Jawab Teknis Laboratorium Klinik<br><br><br><br><br><br><br>
         <strong><?= $pengambilan->penanggung_jawab_teknis ?? '-' ?></strong><br>
+        <strong><span><?= $pengambilan->sip_penanggung ?? '-' ?></span></strong>
     </tr>
     </td>
   </table>

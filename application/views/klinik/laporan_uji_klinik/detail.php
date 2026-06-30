@@ -5,7 +5,7 @@
     </h4>
 
     <!-- Tombol Kembali -->
-    <a href="<?= site_url('laporan_uji_klinik/index') ?>" class="btn btn-secondary px-4 mb-3">
+    <a href="<?= site_url('klinik/laporan_uji_klinik/index') ?>" class="btn btn-secondary px-4 mb-3">
         <i class="fas fa-arrow-left"></i> Kembali ke Daftar Pasien
     </a>
 
@@ -57,7 +57,15 @@
                     <td class="fw-semibold text-secondary">Tgl/Jam Pengambilan</td>
                     <td>:</td>
                     <td>
-                        <?= $pengambilan ? date('d-m-Y / H.i', strtotime($pengambilan->tgl_jam_pengambilan)) . ' WIB' : '-' ?>
+                        <?php
+                        if (!empty($form->tgl_pengambilan)) {
+                            $tgl = date('d-m-Y', strtotime($form->tgl_pengambilan));
+                            $jam = !empty($form->jam_pengambilan) ? date('H.i', strtotime($form->jam_pengambilan)) : '00.00';
+                            echo $tgl . ' / ' . $jam . ' WIB';
+                        } else {
+                            echo '-';
+                        }
+                        ?>
                     </td>
                 </tr>
 
@@ -141,7 +149,7 @@
                         ?>
 
                         <?php foreach ($detail as $d): ?>
-                        
+
                             <!-- HEADER KATEGORI -->
                             <?php if ($kategori != $d->kategori): ?>
 
@@ -174,25 +182,25 @@
 
                             <?php
 
-$is_abnormal = false;
+                            $is_abnormal = false;
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | HASIL PEMERIKSAAN
 |--------------------------------------------------------------------------
 */
-$hasil = trim($d->hasil);
+                            $hasil = trim($d->hasil);
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | AMBIL ANGKA HASIL
 |--------------------------------------------------------------------------
 */
-$hasil_angka = floatval(
-    preg_replace('/[^0-9.]/', '', $hasil)
-);
+                            $hasil_angka = floatval(
+                                preg_replace('/[^0-9.]/', '', $hasil)
+                            );
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | NILAI RUJUKAN
 |--------------------------------------------------------------------------
@@ -202,204 +210,200 @@ $hasil_angka = floatval(
 |--------------------------------------------------------------------------
 */
 
-$rujukan = trim($d->nilai_rujukan);
+                            $rujukan = trim($d->nilai_rujukan);
 
-if (preg_match('/([0-9.]+)\s*-\s*([0-9.]+)/', $rujukan, $match)) {
+                            if (preg_match('/([0-9.]+)\s*-\s*([0-9.]+)/', $rujukan, $match)) {
 
-    $min = floatval($match[1]);
-    $max = floatval($match[2]);
+                                $min = floatval($match[1]);
+                                $max = floatval($match[2]);
 
-    /*
+                                /*
     |--------------------------------------------------------------------------
     | CEK ABNORMAL
     |--------------------------------------------------------------------------
     */
-    if ($hasil_angka < $min || $hasil_angka > $max) {
-        $is_abnormal = true;
-    }
-}
+                                if ($hasil_angka < $min || $hasil_angka > $max) {
+                                    $is_abnormal = true;
+                                }
+                            }
 
-?>
+                            ?>
 
-<?php
+                            <?php
 
-$is_abnormal = false;
+                            $is_abnormal = false;
 
-$hasil = trim(strtolower($d->hasil));
-$rujukan = trim(strtolower($d->nilai_rujukan));
-$gender = trim(strtolower($form->gender));
+                            $hasil = trim(strtolower($d->hasil));
+                            $rujukan = trim(strtolower($d->nilai_rujukan));
+                            $gender = trim(strtolower($form->gender));
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | NORMALISASI
 |--------------------------------------------------------------------------
 */
 
-// ubah koma desimal
-$hasil = str_replace(',', '.', $hasil);
+                            // ubah koma desimal
+                            $hasil = str_replace(',', '.', $hasil);
 
-// ubah dash aneh jadi -
-$rujukan = str_replace(['–', '—'], '-', $rujukan);
+                            // ubah dash aneh jadi -
+                            $rujukan = str_replace(['–', '—'], '-', $rujukan);
 
-// lowercase
-$rujukan = strtolower($rujukan);
+                            // lowercase
+                            $rujukan = strtolower($rujukan);
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | AMBIL RUJUKAN BERDASARKAN GENDER
 |--------------------------------------------------------------------------
 */
 
-$rujukan_gender = $rujukan;
+                            $rujukan_gender = $rujukan;
 
-// PEREMPUAN
-if (
-    ($gender == 'perempuan' || $gender == 'wanita' || $gender == 'p')
-    &&
-    preg_match('/perempuan\s*:\s*([^,]+)/', $rujukan, $match)
-) {
-    $rujukan_gender = trim($match[1]);
-}
+                            // PEREMPUAN
+                            if (
+                                ($gender == 'perempuan' || $gender == 'wanita' || $gender == 'p')
+                                &&
+                                preg_match('/perempuan\s*:\s*([^,]+)/', $rujukan, $match)
+                            ) {
+                                $rujukan_gender = trim($match[1]);
+                            }
 
-// LAKI-LAKI
-elseif (
-    ($gender == 'laki-laki' || $gender == 'l')
-    &&
-    preg_match('/laki-laki\s*:\s*([^,]+)/', $rujukan, $match)
-) {
-    $rujukan_gender = trim($match[1]);
-}
+                            // LAKI-LAKI
+                            elseif (
+                                ($gender == 'laki-laki' || $gender == 'l')
+                                &&
+                                preg_match('/laki-laki\s*:\s*([^,]+)/', $rujukan, $match)
+                            ) {
+                                $rujukan_gender = trim($match[1]);
+                            }
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | CEK ABNORMAL
 |--------------------------------------------------------------------------
 */
 
-$hasil_angka = (float) preg_replace('/[^0-9\.]/', '', $hasil);
+                            $hasil_angka = (float) preg_replace('/[^0-9\.]/', '', $hasil);
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | FORMAT RANGE
 | contoh:
 | 0-10
 |--------------------------------------------------------------------------
 */
-if (preg_match('/([0-9\.]+)\s*-\s*([0-9\.]+)/', $rujukan_gender, $match)) {
+                            if (preg_match('/([0-9\.]+)\s*-\s*([0-9\.]+)/', $rujukan_gender, $match)) {
 
-    $min = (float)$match[1];
-    $max = (float)$match[2];
+                                $min = (float)$match[1];
+                                $max = (float)$match[2];
 
-    if ($hasil_angka < $min || $hasil_angka > $max) {
-        $is_abnormal = true;
-    }
-}
+                                if ($hasil_angka < $min || $hasil_angka > $max) {
+                                    $is_abnormal = true;
+                                }
+                            }
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | FORMAT <
 |--------------------------------------------------------------------------
-*/
-elseif (preg_match('/<\s*([0-9\.]+)/', $rujukan_gender, $match)) {
+*/ elseif (preg_match('/<\s*([0-9\.]+)/', $rujukan_gender, $match)) {
 
-    $max = (float)$match[1];
+                                $max = (float)$match[1];
 
-    if ($hasil_angka >= $max) {
-        $is_abnormal = true;
-    }
-}
+                                if ($hasil_angka >= $max) {
+                                    $is_abnormal = true;
+                                }
+                            }
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | FORMAT >
 |--------------------------------------------------------------------------
-*/
-elseif (preg_match('/>\s*([0-9\.]+)/', $rujukan_gender, $match)) {
+*/ elseif (preg_match('/>\s*([0-9\.]+)/', $rujukan_gender, $match)) {
 
-    $min = (float)$match[1];
+                                $min = (float)$match[1];
 
-    if ($hasil_angka <= $min) {
-        $is_abnormal = true;
-    }
-}
+                                if ($hasil_angka <= $min) {
+                                    $is_abnormal = true;
+                                }
+                            }
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | NEGATIF / NORMAL / NON REAKTIF
 |--------------------------------------------------------------------------
-*/
-elseif (
-    strpos($rujukan_gender, 'negatif') !== false ||
-    strpos($rujukan_gender, 'normal') !== false ||
-    strpos($rujukan_gender, 'non reaktif') !== false
-) {
+*/ elseif (
+                                strpos($rujukan_gender, 'negatif') !== false ||
+                                strpos($rujukan_gender, 'normal') !== false ||
+                                strpos($rujukan_gender, 'non reaktif') !== false
+                            ) {
 
-    if (
-        $hasil != 'negatif' &&
-        $hasil != 'normal' &&
-        $hasil != 'non reaktif'
-    ) {
-        $is_abnormal = true;
-    }
-}
+                                if (
+                                    $hasil != 'negatif' &&
+                                    $hasil != 'normal' &&
+                                    $hasil != 'non reaktif'
+                                ) {
+                                    $is_abnormal = true;
+                                }
+                            }
 
-/*
+                            /*
 |--------------------------------------------------------------------------
 | TEXT BIASA
 |--------------------------------------------------------------------------
-*/
-else {
+*/ else {
 
-    if (!empty($rujukan_gender) && $hasil != $rujukan_gender) {
-        $is_abnormal = true;
-    }
-}
+                                if (!empty($rujukan_gender) && $hasil != $rujukan_gender) {
+                                    $is_abnormal = true;
+                                }
+                            }
 
-?>
+                            ?>
 
-<tr>
+                            <tr>
 
-    <td class="text-center">
-        <?= $no++ ?>
-    </td>
+                                <td class="text-center">
+                                    <?= $no++ ?>
+                                </td>
 
-    <td>
-        <?= $d->nama_jenis ?>
-    </td>
+                                <td>
+                                    <?= $d->nama_jenis ?>
+                                </td>
 
-    <!-- HASIL -->
-    <td class="text-center">
+                                <!-- HASIL -->
+                                <td class="text-center">
 
-    <?php if ($is_abnormal): ?>
+                                    <?php if ($is_abnormal): ?>
 
-        <span style="color:black; font-weight:bold; font-size:15px;">
-            <?= $d->hasil ?> *
-        </span>
+                                        <span style="color:black; font-weight:bold; font-size:15px;">
+                                            <?= $d->hasil ?> *
+                                        </span>
 
-    <?php else: ?>
+                                    <?php else: ?>
 
-        <?= $d->hasil ?>
+                                        <?= $d->hasil ?>
 
-    <?php endif; ?>
+                                    <?php endif; ?>
 
-</td>
+                                </td>
 
-    <!-- NILAI RUJUKAN -->
-    <td class="text-center">
-        <?= $d->nilai_rujukan ?>
-    </td>
+                                <!-- NILAI RUJUKAN -->
+                                <td class="text-center">
+                                    <?= $d->nilai_rujukan ?>
+                                </td>
 
-    <!-- SATUAN -->
-    <td class="text-center">
-        <?= $d->satuan ?? '-' ?>
-    </td>
+                                <!-- SATUAN -->
+                                <td class="text-center">
+                                    <?= $d->satuan ?? '-' ?>
+                                </td>
 
-    <!-- METODE -->
-    <td class="text-center">
-        <?= $d->metode ?? '-' ?>
-    </td>
+                                <!-- METODE -->
+                                <td class="text-center">
+                                    <?= $d->metode ?? '-' ?>
+                                </td>
 
-</tr>
+                            </tr>
                         <?php endforeach; ?>
 
                     <?php else: ?>
@@ -479,8 +483,8 @@ else {
         </a>
 
         <a href="<?= site_url('klinik/laporan_uji_klinik/export_pdf/' . $form->id) ?>"
-           class="btn btn-danger px-4"
-           target="_blank">
+            class="btn btn-danger px-4"
+            target="_blank">
 
             Cetak PDF
 
