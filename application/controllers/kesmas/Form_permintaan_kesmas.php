@@ -89,6 +89,14 @@ class Form_permintaan_kesmas extends MY_Controller
             }
 
             $header = $this->_collect_header(true);
+
+            // Validasi duplikat no registrasi
+            if (!empty($header['no_registrasi']) && $this->Kesmas_model->check_duplicate_no_registrasi($header['no_registrasi'])) {
+                $this->session->set_flashdata('error', 'Gagal simpan! No Registrasi "' . $header['no_registrasi'] . '" sudah digunakan. Silakan gunakan nomor lain.');
+                redirect('kesmas/form_permintaan_kesmas/create');
+                return;
+            }
+
             $master_ids = $this->input->post('pemeriksaan', true);
             if (!is_array($master_ids) || empty($master_ids)) {
                 $this->session->set_flashdata('error', 'Minimal satu jenis pemeriksaan harus dipilih.');
@@ -158,6 +166,14 @@ class Form_permintaan_kesmas extends MY_Controller
         }
 
         $header = $this->_collect_header(true);
+
+        // Validasi duplikat no registrasi
+        if (!empty($header['no_registrasi']) && $this->Kesmas_model->check_duplicate_no_registrasi($header['no_registrasi'], $id)) {
+            $this->session->set_flashdata('error', 'Gagal update! No Registrasi "' . $header['no_registrasi'] . '" sudah digunakan. Silakan gunakan nomor lain.');
+            redirect('kesmas/form_permintaan_kesmas/edit/'.$id);
+            return;
+        }
+
         $master_ids = $this->input->post('pemeriksaan', true);
         if (!is_array($master_ids) || empty($master_ids)) {
             $this->session->set_flashdata('error', 'Minimal satu jenis pemeriksaan harus dipilih.');
@@ -377,6 +393,10 @@ class Form_permintaan_kesmas extends MY_Controller
                 'tgl_jam_pemeriksaan' => $tjp ? str_replace('T', ' ', $tjp) : null,
                 'tgl_jam_selesai' => $tjs ? str_replace('T', ' ', $tjs) : null,
                 'tgl_jam_lapor' => $tjl ? str_replace('T', ' ', $tjl) : null,
+                // Override data untuk baku mutu, metode, satuan per item
+                'baku_mutu_override' => $this->input->post('baku_mutu_override', true) ?: [],
+                'metode_override'    => $this->input->post('metode_override', true) ?: [],
+                'satuan_override'    => $this->input->post('satuan_override', true) ?: [],
             );
 
             $ok = $this->Kesmas_model->save_hasil(
@@ -529,11 +549,19 @@ class Form_permintaan_kesmas extends MY_Controller
     {
         $petugas_pengambil_id = $this->input->post('petugas_pengambil_id', true);
 
+        log_message('error', 'DEBUG _collect_header POST: ' . json_encode($this->input->post()));
+
+        // Ambil jenis sampel, jika __lainnya__ ambil dari input manual
+        $jenis_sampel = $this->input->post('jenis_sampel', true);
+        if ($jenis_sampel === '__lainnya__') {
+            $jenis_sampel = $this->input->post('jenis_sampel_manual', true);
+        }
+
         $header = array(
             'is_diterima' => 1,
             'nama_sampel' => $this->input->post('nama_sampel', true),
             'kategori_sample' => $this->input->post('kategori_sample', true),
-            'jenis_sampel' => $this->input->post('jenis_sampel', true),
+            'jenis_sampel' => $jenis_sampel,
             'volume_ml' => $this->input->post('volume_ml', true) ?: null,
             'tgl_pengambilan' => $this->input->post('tgl_pengambilan', true) ?: null,
             'jam_pengambilan' => $this->input->post('jam_pengambilan', true) ?: null,

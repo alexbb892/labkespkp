@@ -105,6 +105,34 @@ class Laporan_uji_kesmas extends MY_Controller
             $grouped_items[$kel][] = $item;
         }
 
+        // Generate default keterangan based on jenis_sampel
+        $jenis_sampel = strtolower($permintaan['jenis_sampel'] ?? '');
+        $default_ket = "";
+        if (strpos($jenis_sampel, 'air minum') !== false) {
+            $default_ket = "1. Kadar maksimum Fisik dan Kimia Air Minum berdasarkan Permenkes RI No. 2 Tahun 2023\n" .
+                           "2. Kadar maksimum Sulfat, Klorida berdasarkan Permenkes RI No. 492/Menkes/Per/IV/2010\n" .
+                           "3. Angka Lempeng Total (ALT) dihitung sebagai ALT akhir berdasarkan SNI 3554 : 2015\n" .
+                           "4. Hasil analisa berlaku hanya untuk sampel yang diuji\n" .
+                           "5. Pengambilan sampel diluar tanggung jawab UPTD. Laboratorium Kesehatan Kota Pangkal Pinang";
+        } elseif (strpos($jenis_sampel, 'air bersih') !== false) {
+            $default_ket = "1. Standar baku mutu Air Bersih berdasarkan Permenkes RI No. 32 Tahun 2017 tentang Standar Baku Mutu Kesehatan Lingkungan\n" .
+                           "2. Angka Lempeng Total (ALT) dihitung sebagai ALT akhir berdasarkan SNI 3554 : 2015\n" .
+                           "3. Hasil analisa berlaku hanya untuk sampel yang diuji\n" .
+                           "4. Pengambilan sampel diluar tanggung jawab UPTD. Laboratorium Kesehatan Kota Pangkal Pinang";
+        } elseif (strpos($jenis_sampel, 'makanan') !== false) {
+            $default_ket = "1. Standar baku mutu makanan berdasarkan Peraturan BPOM No. 34 Tahun 2019 tentang Bahan Tambahan Pangan\n" .
+                           "2. Standar mikrobiologi pangan berdasarkan SNI 7388 : 2009 tentang Batas Maksimum Cemaran Mikroba dalam Pangan\n" .
+                           "3. Hasil analisa berlaku hanya untuk sampel yang diuji\n" .
+                           "4. Pengambilan sampel diluar tanggung jawab UPTD. Laboratorium Kesehatan Kota Pangkal Pinang";
+        } elseif (strpos($jenis_sampel, 'lingkungan') !== false) {
+            $default_ket = "1. Standar pemeriksaan lingkungan berdasarkan regulasi yang berlaku\n" .
+                           "2. Hasil analisa berlaku hanya untuk sampel yang diuji\n" .
+                           "3. Pengambilan sampel diluar tanggung jawab UPTD. Laboratorium Kesehatan Kota Pangkal Pinang";
+        } else {
+            $default_ket = "1. Hasil analisa berlaku hanya untuk sampel yang diuji\n" .
+                           "2. Pengambilan sampel diluar tanggung jawab UPTD. Laboratorium Kesehatan Kota Pangkal Pinang";
+        }
+
         return [
             'permintaan' => $permintaan,
             'items' => $items, // Pass the merged and ordered items
@@ -114,6 +142,7 @@ class Laporan_uji_kesmas extends MY_Controller
             'tgl_jam_selesai_display' => $tgl_jam_selesai,
             'tgl_jam_lapor_display' => $tgl_jam_lapor,
             'petugas_pengambil_spesimen_nama' => $petugas_pengambil_nama,
+            'default_ket' => $default_ket,
         ];
     }
 
@@ -135,9 +164,10 @@ class Laporan_uji_kesmas extends MY_Controller
     {
         $data = $this->_build_laporan_data($permintaan_id);
         
-        $petugas_id = $this->input->get('petugas_id');
-        $verifikator_id = $this->input->get('verifikator_id');
-        $penanggung_jawab_id = $this->input->get('penanggung_jawab_id');
+        $petugas_id = $this->input->post('petugas_id') ?: $this->input->get('petugas_id');
+        $verifikator_id = $this->input->post('verifikator_id') ?: $this->input->get('verifikator_id');
+        $penanggung_jawab_id = $this->input->post('penanggung_jawab_id') ?: $this->input->get('penanggung_jawab_id');
+        $keterangan_cetak = $this->input->post('keterangan_cetak') ?: $this->input->get('keterangan_cetak');
 
         $this->load->model('Verifikator_model');
         $this->load->model('Penanggung_jawab_teknis_model');
@@ -149,6 +179,7 @@ class Laporan_uji_kesmas extends MY_Controller
         $data['petugas_pemeriksa'] = $petugas;
         $data['verifikator'] = $verifikator;
         $data['penanggung_jawab_teknis'] = $penanggung_jawab;
+        $data['keterangan_cetak'] = $keterangan_cetak;
 
         $this->load->view('kesmas/print_laporan', $data);
     }
